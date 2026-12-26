@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Goulash on the telly</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700;800&display=swap"><link rel="stylesheet" href="game.css">
+<style>html,body{height:100%;overflow:hidden}#tv{position:fixed;top:0;right:0;bottom:0;left:0}</style></head><body>
+<div id="tv"></div>
+<script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="fellas.js"></script><script src="net.js"></script><script src="tv.js"></script>
+<script>{
+const el=document.getElementById('tv'),q=new URLSearchParams(location.search);
+const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open(pass){const j=await(await fetch('pack.enc.json')).json(),e=new TextEncoder(),b=await crypto.subtle.importKey('raw',e.encode(pass.trim().toLowerCase()),'PBKDF2',false,['deriveKey']),
+ k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:un(j.salt),iterations:300000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(j.iv)},k,un(j.data))))}
+const app=!!window.GoulashApp;if(app||/AFT|Silk/.test(navigator.userAgent))document.documentElement.classList.add('lite');
+const saved=store.get('goulash-save',null),recent=saved&&Date.now()-saved.at<3*36e5&&saved.rest.length?saved:null;
+const pass=decodeURIComponent(location.hash.slice(1)).replace(/\+/g,' ')||store.get('goulash-pass','');
+const A='BCDFGHJKLMNPQRSTVWXZ',fresh=()=>[...crypto.getRandomValues(new Uint32Array(5))].map(x=>A[x%A.length]).join('');
+const base=new URL('./',location.href),url=base.host+base.pathname.replace(/\/$/,'');
+const full=()=>{if(!app)try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+async function go(re){
+ full();const code=re?re.code:fresh(),net=new RelayNet(code,'tv'),qr=qrcode(0,'M');qr.addData(base.href+'#'+code);qr.make();const svg=qr.createSvgTag({scalable:true,margin:0});
+ const run=(pack,pid)=>{const t=new Telly(el,net,pack,{code,url,qr:svg,midnight:q.get('midnight')?Date.now()+q.get('midnight')*1000:0});window.telly=t;t.snd.start();re?t.resume(re):t.lobby();if(pid)t.hear({t:'hi',pid});after(t)};
+ let pack=null;if(pass)try{pack=await open(pass)}catch(e){}
+ if(pack){store.set('goulash-pass',pass);return run(pack)}
+ // No password on this telly yet: take it from a phone, so nobody has to type with a remote
+ el.innerHTML='<div class="setup"><div class="lock">'+flaps('Locked')+'<p>Point your phone at the square and type the password on there. You only do this once.</p><div class="qr">'+svg+'</div><p>Or go to '+esc(url)+' and type in</p>'+flaps(code)+'<p class="err"></p></div></div>';
+ net.stat=n=>{const e=el.querySelector('.lock .err');if(e)e.textContent=n?'':'No connection. Check the wifi.'};
+ let v=1,err='',busy=false;const ask=pid=>net.send(pid,{sid:'lock'+code,v,type:'pass',err,phase:'lock'});
+ net.onMsg(async m=>{if(!m||typeof m.pid!=='string'||!/^\w{1,24}$/.test(m.pid))return;if(m.t!=='pw')return ask(m.pid);if(busy)return;busy=true;const pw=String(m.pw||'').slice(0,80);
+  try{const p=await open(pw);store.set('goulash-pass',pw);run(p,m.pid)}catch(e){v++;err='That\u2019s not it. Try again.';ask(m.pid);busy=false}});
+}
+function after(t){
+ const lock=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}};lock();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock();t.net.wake();t.snd.start()}});
+ const c=document.createElement('div');c.className='corner';c.innerHTML='<button>Pause</button><button>Skip</button><button>Sound</button><button>Voice</button>';document.body.append(c);
+ const B=c.children,snd=()=>{t.snd.on=!t.snd.on;if(!t.snd.on)t.snd.hush();B[2].textContent=t.snd.on?'Sound':'Muted'},vo=()=>{t.snd.voice=!t.snd.voice;t.snd.hush();B[3].textContent=t.snd.voice?'Voice':'Voice off'},ps=()=>t.phase==='game'&&t.pause();
+ B[0].onclick=ps;B[1].onclick=()=>t.skip();B[2].onclick=snd;B[3].onclick=vo;window.remote=k=>k==='pause'?ps():t.skip();
+ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='mediaplaypause')return ps();if(k==='mediafastforward')return t.skip();if(e.target.closest&&e.target.closest('button'))return;if(k===' '){e.preventDefault();ps()}if(k==='s')t.skip();if(k==='m')snd();if(k==='v')vo()});
+ if(!app)addEventListener('beforeunload',e=>{if(t.phase==='game')e.preventDefault()});
+}
+if(app&&!recent)go();else{
+ el.innerHTML='<div class="setup">'+flaps('Goulash')+(recent?'<button class="btn main" id="re">Carry on the last game</button><button class="btn" id="new">Start a new one</button>':'<button class="btn main" id="new">Put it on the telly</button>')+'<p>Turn the sound up.</p></div>';
+ el.querySelector('#new').onclick=()=>go();const r=el.querySelector('#re');if(r)r.onclick=()=>go(recent);el.querySelector('button').focus();
+}
+}</script></body></html>

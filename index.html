@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Goulash</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#050505">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700;800&display=swap"><link rel="stylesheet" href="game.css">
+<style>html,body{height:100%}#app{min-height:100dvh;display:grid}#app>.phone{min-height:100dvh}.front .flaps{font-size:clamp(46px,14vw,84px)}.front input{width:100%;background:#1b1b1b;border:2px solid #3c3c3c;border-radius:14px;padding:12px;font-size:40px;font-weight:800;text-align:center;letter-spacing:.2em;text-transform:uppercase}.front form{width:100%;display:grid;gap:12px}.trio{display:flex;margin-bottom:-6px}.trio .fella{width:92px;height:92px}.front a:not(.btn){color:#f3f0e8;padding:10px}</style></head><body>
+<div id="app"></div>
+<script src="mqtt.min.js"></script><script src="fellas.js"></script><script src="net.js"></script><script src="phone.js"></script>
+<script>{
+const app=document.getElementById('app');let ph;
+const norm=s=>s.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
+let pid;try{pid=sessionStorage.getItem('goulash-pid')||localStorage.getItem('goulash-pid')}catch(e){}
+if(!pid){pid='p'+Math.random().toString(36).slice(2,12);}try{sessionStorage.setItem('goulash-pid',pid);localStorage.setItem('goulash-pid',pid)}catch(e){}
+const front=()=>{app.innerHTML='<div class="phone"><form class="mid front"><div class="trio">'+fella('pebble',0)+fella('drip',5)+fella('bean',1)+'</div><h1><span class="flaps"><span class="word">'+[...'Goulash'].map((c,i)=>'<i style="--i:'+i+'">'+c+'</i>').join('')+'</span></span></h1><label for="code">Type the code off the telly</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Get in the pot</button><p><a href="tv.html">This is the telly</a><a href="practice.html">Practice game</a></p></form></div>';
+ app.querySelector('form').onsubmit=e=>{e.preventDefault();const c=norm(app.querySelector('input').value);if(c.length===5)location.hash=c}};
+const go=()=>{if(ph){ph.stop();ph=null}const c=norm(location.hash);if(c.length!==5)return front();
+ app.innerHTML='<div class="phone"><div class="mid"><h1>Finding the telly</h1></div></div>';ph=new Phone(app,new RelayNet(c,pid),pid);ph.send({t:'hi'})};
+addEventListener('hashchange',()=>location.reload());app.addEventListener('click',e=>{if(e.target.id==='back'){e.preventDefault();location.hash='';}});go();
+}</script></body></html>
