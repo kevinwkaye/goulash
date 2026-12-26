@@ -1,0 +1,13 @@
+name: Live connection check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['net.js', 'test/**', '.github/workflows/live.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-save mqtt@5 playwright@1.55.0
+      - run: SITE=http://localhost:8080/ bash -c '(python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2; node test/live.js'

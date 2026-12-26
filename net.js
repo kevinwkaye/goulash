@@ -1,8 +1,8 @@
 /* Messages between the TV and the phones.
-   Everything goes through three free public MQTT relays at once, so two can be down. Contents are encrypted with a key
+   Everything goes through four free public MQTT relays at once, so three can be down. Contents are encrypted with a key
    made from the room code. Nothing is stored: the TV resends each phone's screen every few seconds, and phones
    resend answers until the TV shows it has them, so a dropped message or a locked phone sorts itself out. */
-const RELAYS=window.GOULASH_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const RELAYS=window.GOULASH_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const enc=new TextEncoder(),dec=new TextDecoder();
 async function roomKeys(code){
   const b=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits','deriveKey']);
