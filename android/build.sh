@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds goulash.apk with the plain Android tools, no Gradle.
+# Builds goulash.apk (signed, installable) with the plain Android tools, no Gradle.
 set -euo pipefail
 cd "$(dirname "$0")"
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[3-6]* | sort -V | tail -1); PF=$(ls -d "$ANDROID_HOME"/platforms/android-3[3-6] | sort -V | tail -1)/android.jar
