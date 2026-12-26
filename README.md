@@ -5,3 +5,4 @@ Static files, no server. Phones and telly talk through public MQTT relays, encry
 
 ## Fire Stick
 `android/` is a small full screen wrapper for `tv.html`. GitHub Actions builds it to `goulash.apk`. On the stick, install it with the Downloader app. Play/pause pauses the game, fast forward skips, back twice leaves. Each build gets a new signing key, so uninstall the old app before installing a new one.
+The live site is served from the `gh-pages` branch, which is a copy of `main`: `git push origin main:gh-pages`.
